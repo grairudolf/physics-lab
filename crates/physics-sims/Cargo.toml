@@ -1,0 +1,10 @@
+[package]
+name = "physics-sims"
+description = "Simulations for each physics topic, built on physics-core."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+physics-core = { path = "../physics-core" }

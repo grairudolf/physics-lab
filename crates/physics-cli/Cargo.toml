@@ -1,0 +1,15 @@
+[package]
+name = "physics-cli"
+description = "Terminal interface: run any simulation headless, print tables and ASCII plots."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "physics-lab"
+path = "src/main.rs"
+
+[dependencies]
+physics-core = { path = "../physics-core" }
+physics-sims = { path = "../physics-sims" }

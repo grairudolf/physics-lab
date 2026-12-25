@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/physics-core",
+    "crates/physics-sims",
+    "crates/physics-cli",
+    "crates/physics-gui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Grai Rudolf"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
