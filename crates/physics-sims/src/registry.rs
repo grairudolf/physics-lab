@@ -1,15 +1,22 @@
 //! The topic registry: the single place that knows every simulation.
+//!
+//! Adding a topic means implementing [`Sim`] and adding two lines here — the
+//! CLI and the GUI both pick it up automatically, which is the whole reason
+//! the [`Sim`] trait exists.
 
 use crate::traits::{Sim, SimMeta};
 
-/// Every simulation, in menu order, grouped by topic.
-///
-/// Adding a topic means implementing [`Sim`] and adding one line here — the
-/// CLI and the GUI both pick it up automatically.
+/// Every simulation, in menu order.
 pub fn all_metas() -> Vec<SimMeta> {
     vec![
         crate::kinematics::Projectile::new().meta(),
         crate::newton::BlockOnSurface::new().meta(),
+        crate::momentum::Collisions::new().meta(),
+        crate::rotation::AngularMomentum::new().meta(),
+        crate::machines::InclinedPlaneSim::new().meta(),
+        crate::machines::LeverSim::new().meta(),
+        crate::machines::PulleySim::new().meta(),
+        crate::machines::GearSim::new().meta(),
         crate::energy::Pendulum::new().meta(),
     ]
 }
@@ -27,6 +34,12 @@ pub fn build(key: &str) -> Option<Box<dyn Sim>> {
     match key {
         "projectile" => Some(Box::new(crate::kinematics::Projectile::new())),
         "newton" => Some(Box::new(crate::newton::BlockOnSurface::new())),
+        "collisions" => Some(Box::new(crate::momentum::Collisions::new())),
+        "rotation" => Some(Box::new(crate::rotation::AngularMomentum::new())),
+        "inclined-plane" => Some(Box::new(crate::machines::InclinedPlaneSim::new())),
+        "lever" => Some(Box::new(crate::machines::LeverSim::new())),
+        "pulley" => Some(Box::new(crate::machines::PulleySim::new())),
+        "gear" => Some(Box::new(crate::machines::GearSim::new())),
         "pendulum" => Some(Box::new(crate::energy::Pendulum::new())),
         _ => None,
     }
@@ -99,5 +112,26 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn every_sim_reports_a_world_bounds_it_can_be_drawn_in() {
+        for key in keys() {
+            let mut sim = build(key).expect("registered key must build");
+            sim.reset();
+            let (min, max) = sim.bounds();
+            assert!(min.is_finite() && max.is_finite(), "{key} bounds not finite");
+            assert!(
+                max.x > min.x && max.y > min.y,
+                "{key} bounds are inverted: {min:?} {max:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn topics_are_grouped_sensibly() {
+        let t = topics();
+        assert!(t.contains(&"Mechanics".to_string()), "mechanics must be present: {t:?}");
+        assert!(t.len() >= 1, "expected at least one topic group");
     }
 }

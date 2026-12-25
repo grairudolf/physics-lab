@@ -5,8 +5,11 @@
 
 pub mod energy;
 pub mod kinematics;
+pub mod machines;
+pub mod momentum;
 pub mod newton;
 pub mod registry;
+pub mod rotation;
 pub mod traits;
 
 pub use registry::{all_metas, build, keys};
