@@ -521,11 +521,13 @@ impl Sim for PulleySim {
         let p = self.pulley();
         let load_mass = self.get("load");
         let gravity = self.get("gravity");
-        let effort = self.get("effort");
         let weight = load_mass * gravity;
         let ideal_effort = p.ideal_mechanical_advantage().max(1e-9);
         let ideal = weight / ideal_effort;
-        let actual = effort / p.mechanical_advantage().max(1e-9);
+        // The effort you would have to apply with the *real* (lossy)
+        // mechanical advantage — always ≥ the ideal, which is the whole point
+        // of the efficiency knob.
+        let actual = weight / p.mechanical_advantage().max(1e-9);
 
         let readouts = vec![
             Readout::new("Time", self.t, "s"),
@@ -539,7 +541,10 @@ impl Sim for PulleySim {
             Readout::new("Rope pulled", self.rope, "m"),
             Readout::new("Rope ÷ lift", if self.lift.abs() > 1e-9 { self.rope / self.lift } else { p.strands as f64 }, "= strands"),
             Readout::new("Load velocity", self.v, "m/s"),
-            Readout::new("MA × (lift/rope)", p.mechanical_advantage() * if self.rope.abs() > 1e-9 { self.lift / self.rope } else { 1.0 }, "(always 1)"),
+            // The textbook invariant: ideal force gained × distance paid = 1.
+            // (The *real* MA already carries the efficiency, so it would come
+            // out as η here rather than 1 — which is why this uses the ideal.)
+            Readout::new("Ideal MA × (lift/rope)", p.ideal_mechanical_advantage() * if self.rope.abs() > 1e-9 { self.lift / self.rope } else { 1.0 }, "(always 1)"),
         ];
 
         Observation {
