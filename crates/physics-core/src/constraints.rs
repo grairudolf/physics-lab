@@ -695,7 +695,7 @@ mod tests {
     #[test]
     fn pulley_efficiency_cuts_the_advantage() {
         let ideal = Pulley::block_and_tackle(4);
-        let mut lossy = Pulley::block_and_tackle(4).with_efficiency(0.8);
+        let lossy = Pulley::block_and_tackle(4).with_efficiency(0.8);
         assert!((lossy.efficiency - 0.8).abs() < 1e-12);
         assert!(lossy.mechanical_advantage() < ideal.mechanical_advantage());
         assert!(lossy.effort_for(400.0) > 100.0, "losses mean you push harder");

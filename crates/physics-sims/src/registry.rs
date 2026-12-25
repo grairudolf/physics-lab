@@ -18,6 +18,11 @@ pub fn all_metas() -> Vec<SimMeta> {
         crate::machines::PulleySim::new().meta(),
         crate::machines::GearSim::new().meta(),
         crate::energy::Pendulum::new().meta(),
+        crate::oscillations::Resonance::new().meta(),
+        crate::gravitation::Orbit::new().meta(),
+        crate::fluids::BuoyancySim::new().meta(),
+        crate::fluids::BernoulliSim::new().meta(),
+        crate::waves::Interference::new().meta(),
     ]
 }
 
@@ -41,6 +46,11 @@ pub fn build(key: &str) -> Option<Box<dyn Sim>> {
         "pulley" => Some(Box::new(crate::machines::PulleySim::new())),
         "gear" => Some(Box::new(crate::machines::GearSim::new())),
         "pendulum" => Some(Box::new(crate::energy::Pendulum::new())),
+        "resonance" => Some(Box::new(crate::oscillations::Resonance::new())),
+        "orbit" => Some(Box::new(crate::gravitation::Orbit::new())),
+        "buoyancy" => Some(Box::new(crate::fluids::BuoyancySim::new())),
+        "bernoulli" => Some(Box::new(crate::fluids::BernoulliSim::new())),
+        "interference" => Some(Box::new(crate::waves::Interference::new())),
         _ => None,
     }
 }
