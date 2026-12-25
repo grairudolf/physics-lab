@@ -23,6 +23,13 @@ pub fn all_metas() -> Vec<SimMeta> {
         crate::fluids::BuoyancySim::new().meta(),
         crate::fluids::BernoulliSim::new().meta(),
         crate::waves::Interference::new().meta(),
+        crate::thermo::CarnotEngine::new().meta(),
+        crate::thermo::KineticGas::new().meta(),
+        crate::electricity::DcCircuit::new().meta(),
+        crate::electricity::MagneticDeflection::new().meta(),
+        crate::nuclear::RadioactiveDecay::new().meta(),
+        crate::nuclear::ChainReaction::new().meta(),
+        crate::nuclear::MassDefect::new().meta(),
     ]
 }
 
@@ -51,6 +58,13 @@ pub fn build(key: &str) -> Option<Box<dyn Sim>> {
         "buoyancy" => Some(Box::new(crate::fluids::BuoyancySim::new())),
         "bernoulli" => Some(Box::new(crate::fluids::BernoulliSim::new())),
         "interference" => Some(Box::new(crate::waves::Interference::new())),
+        "carnot" => Some(Box::new(crate::thermo::CarnotEngine::new())),
+        "kinetic-gas" => Some(Box::new(crate::thermo::KineticGas::new())),
+        "circuit" => Some(Box::new(crate::electricity::DcCircuit::new())),
+        "magnetic-deflection" => Some(Box::new(crate::electricity::MagneticDeflection::new())),
+        "decay" => Some(Box::new(crate::nuclear::RadioactiveDecay::new())),
+        "fission" => Some(Box::new(crate::nuclear::ChainReaction::new())),
+        "mass-defect" => Some(Box::new(crate::nuclear::MassDefect::new())),
         _ => None,
     }
 }
