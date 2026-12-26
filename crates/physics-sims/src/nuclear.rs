@@ -625,7 +625,7 @@ impl Sim for MassDefect {
             Readout::new("Fusion (D-T) per kg", fusion_j_per_kg, "J/kg"),
             Readout::new(
                 "Nuclear ÷ chemical",
-                fission_j_per_kg / chemical_j_per_kg,
+                self.energy_per_kg() / chemical_j_per_kg,
                 "×",
             ),
             Readout::new(

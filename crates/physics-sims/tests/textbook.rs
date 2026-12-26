@@ -704,7 +704,8 @@ fn an_object_floats_exactly_when_it_is_less_dense_than_the_fluid() {
     // Archimedes: the submerged fraction is ρ_object / ρ_fluid.
     rel_close(wood_draft, 60.0, 0.05, "draft of floating wood (%)");
 
-    let (steel, steel_draft) = verdict(2500.0);
+    // Real steel, not a stand-in: the slider range reaches 12000 kg/m³.
+    let (steel, steel_draft) = verdict(7850.0);
     assert_eq!(steel, 2.0, "steel must sink");
     rel_close(steel_draft, 100.0, 1e-9, "a sunken block is fully wetted");
 }
@@ -1137,11 +1138,19 @@ fn mass_defect_releases_delta_m_c_squared() {
 #[test]
 fn nuclear_energy_dwarfs_chemical_energy() {
     let mut sim = new_sim("mass-defect");
-    // 0.214 u ≈ 199 MeV released per 235-nucleon fission event.
-    set(&mut *sim, "mass_defect", 0.214);
+    // `mass_defect` is the nucleus's *binding* mass defect, not the energy
+    // one reaction releases. U-235 binds with 1785 MeV over 235 nucleons:
+    // 1785 / 931.494 = 1.916 u, giving the textbook 7.59 MeV/nucleon.
+    set(&mut *sim, "mass_defect", 1.916);
     set(&mut *sim, "nucleons", 235.0);
     set(&mut *sim, "fuel_mass", 1.0);
     sim.reset();
+    rel_close(
+        value(&*sim, "Energy per nucleon"),
+        7.59465,
+        1e-4,
+        "U-235 binding energy per nucleon (MeV)",
+    );
 
     let per_kg = value(&*sim, "Energy per kg (this reaction)");
     let chemical = value(&*sim, "Chemical (gasoline) per kg");
@@ -1154,10 +1163,12 @@ fn nuclear_energy_dwarfs_chemical_energy() {
         "nuclear must beat chemical by orders of magnitude: {}",
         per_kg / chemical
     );
+    // The ratio must describe the reaction being modelled, not a fixed
+    // reference value — a student changing Δm must see it move.
     rel_close(
         value(&*sim, "Nuclear ÷ chemical"),
         per_kg / chemical,
-        5e-3,
+        1e-12,
         "the reported ratio",
     );
 }

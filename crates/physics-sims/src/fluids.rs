@@ -39,9 +39,9 @@ impl BuoyancySim {
             hist_depth: Vec::new(),
         };
         sim.params = vec![
-            Param::new("object_density", "Object density", 600.0, 50.0, 5000.0, "kg/m³",
+            Param::new("object_density", "Object density", 600.0, 50.0, 12000.0, "kg/m³",
                 "Ice is ~917, wood ~600, aluminium ~2700, steel ~7850."),
-            Param::new("fluid_density", "Fluid density", 1000.0, 50.0, 2500.0, "kg/m³",
+            Param::new("fluid_density", "Fluid density", 1000.0, 50.0, 14000.0, "kg/m³",
                 "Water is 1000, seawater ~1025, mercury ~13546."),
             Param::new("object_size", "Object size", 0.25, 0.05, 1.0, "m",
                 "The cube's edge length. Bigger objects are less affected by drag."),
@@ -184,7 +184,19 @@ impl Sim for BuoyancySim {
             Readout::new("Time", self.t, "s"),
             Readout::new("Object density", rho_o, "kg/m³"),
             Readout::new("Fluid density", rho_f, "kg/m³"),
-            Readout::new("Density ratio", rho_o / rho_f, "<1 floats"),
+            // The unit carries the verdict, so it has to follow the value:
+            // printing "<1 floats" next to a ratio of 7.85 would be a lie.
+            Readout::new(
+                "Density ratio",
+                rho_o / rho_f,
+                if rho_o < rho_f {
+                    "<1 floats"
+                } else if rho_o > rho_f {
+                    ">1 sinks"
+                } else {
+                    "=1 neutral"
+                },
+            ),
             Readout::new("Submerged fraction", sub * 100.0, "%"),
             Readout::new("Volume", v, "m³"),
             Readout::new("Weight", weight, "N"),
@@ -199,8 +211,10 @@ impl Sim for BuoyancySim {
             ),
             Readout::new(
                 "Floating draft (theory)",
-                if rho_o < rho_f { rho_o / rho_f } else { 1.0 },
-                "fraction submerged",
+                if rho_o < rho_f { rho_o / rho_f } else { 1.0 } * 100.0,
+                // Percent, so it is directly comparable with the measured
+                // "Submerged fraction" above rather than needing a ×100.
+                "%",
             ),
         ];
 
