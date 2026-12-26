@@ -255,11 +255,16 @@ impl Sim for Orbit {
         // Semi-major axis from the vis-viva relation: a = 1/(2/r − v²/μ).
         let inv_a = 2.0 / r - v * v / mu;
         let a = if inv_a.abs() > 1e-15 { 1.0 / inv_a } else { f64::INFINITY };
-        let period = if a.is_finite() && a > 0.0 {
+        // An open orbit has no period and no finite semi-major axis. Rather
+        // than letting `inf` leak into tables and CSV files we clamp to a
+        // sentinel and say so in the unit, which keeps every readout finite.
+        let bound = a.is_finite() && a > 0.0;
+        let period = if bound {
             std::f64::consts::TAU * (a * a * a / mu).sqrt()
         } else {
-            f64::INFINITY
+            1.0e18
         };
+        let semi_major = if a.is_finite() { a } else { 1.0e18 };
 
         let readouts = vec![
             Readout::new("Time", self.t, "s"),
@@ -280,10 +285,10 @@ impl Sim for Orbit {
                 },
                 "0=bound 1=parabola 2=escape",
             ),
-            Readout::new("Semi-major axis", a, "m"),
+            Readout::new("Semi-major axis", semi_major, if bound { "m" } else { "m (open orbit)" }),
             Readout::new("Periapsis", self.periapsis, "m"),
             Readout::new("Apoapsis", self.apoapsis, "m"),
-            Readout::new("Period", period, "s"),
+            Readout::new("Period", period, if bound { "s" } else { "s (no period)" }),
             Readout::new("Field strength", self.field_strength(), "m/s²"),
             Readout::new(
                 "Vis-viva check",

@@ -122,7 +122,14 @@ impl Resonance {
 
     /// Analytic steady-state amplitude, m.
     pub fn theoretical_amplitude(&self) -> f64 {
-        self.oscillator().steady_amplitude()
+        let amplitude = self.oscillator().steady_amplitude();
+        // Driven without damping at resonance the answer really is unbounded;
+        // a sentinel keeps the table printable without hiding that fact.
+        if amplitude.is_finite() {
+            amplitude
+        } else {
+            1.0e9
+        }
     }
 
     fn energy(&self) -> Energy {

@@ -79,13 +79,16 @@ impl DcCircuit {
         }
     }
 
-    /// RC time constant, s (∞ when C = 0).
+    /// RC time constant, s.
+    ///
+    /// With `C = 0` there is no capacitor to charge, so the constant is
+    /// effectively infinite; a sentinel keeps the readout finite.
     pub fn time_constant(&self) -> f64 {
         let c = self.get("capacitance");
         if c > 0.0 {
             self.equivalent_resistance() * c
         } else {
-            f64::INFINITY
+            1.0e18
         }
     }
 
@@ -191,8 +194,15 @@ impl Sim for DcCircuit {
         // Per-resistor voltages, from the topology.
         let (vr1, vr2, vr3) = match self.get("topology") as i32 {
             1 => {
-                let ipar = i * (self.get("r3") / (self.get("r2") + self.get("r3")));
-                (i * self.get("r1"), ipar * self.get("r2"), (i - ipar) * self.get("r3"))
+                // R₂ + R₃ = 0 is a degenerate branch: no current can be split
+                // between two zero resistors, so report zero drops.
+                let sum = self.get("r2") + self.get("r3");
+                if sum <= 0.0 {
+                    (i * self.get("r1"), 0.0, 0.0)
+                } else {
+                    let ipar = i * (self.get("r3") / sum);
+                    (i * self.get("r1"), ipar * self.get("r2"), (i - ipar) * self.get("r3"))
+                }
             }
             2 => (v, v, v), // parallel: every branch sees the full voltage
             _ => (i * self.get("r1"), i * self.get("r2"), i * self.get("r3")),
@@ -373,7 +383,9 @@ impl MagneticDeflection {
         if qb > 0.0 {
             self.get("mass") * v / qb
         } else {
-            f64::INFINITY
+            // q = 0 or B = 0: nothing bends the particle, so the "radius" is
+            // unbounded. Sentinel instead of `inf`.
+            1.0e18
         }
     }
 
@@ -383,7 +395,7 @@ impl MagneticDeflection {
         if qb > 0.0 {
             std::f64::consts::TAU * self.get("mass") / qb
         } else {
-            f64::INFINITY
+            1.0e18
         }
     }
 
@@ -505,7 +517,7 @@ impl Sim for MagneticDeflection {
             Readout::new("Gyroradius r", self.gyroradius(), "m"),
             Readout::new("Gyroradius (theory mv/qB)", {
                 let qb = (q * b).abs();
-                if qb > 0.0 { m * self.get("speed") / qb } else { f64::INFINITY }
+                if qb > 0.0 { m * self.get("speed") / qb } else { 1.0e18 }
             }, "m"),
             Readout::new("Cyclotron period T", self.period(), "s"),
             Readout::new("Cyclotron frequency", 1.0 / self.period(), "Hz"),

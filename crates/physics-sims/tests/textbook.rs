@@ -638,6 +638,15 @@ fn escape_speed_is_root_2_times_the_circular_speed() {
     // At exactly the escape speed the specific energy is zero.
     near_zero(value(&*sim, "Specific energy"), 1e-9 * vc * vc, "ε at escape");
     assert_eq!(value(&*sim, "Orbit type"), 1.0, "parabolic orbit");
+    // An open orbit has no period — but a readout must never be `inf`.
+    assert!(
+        value(&*sim, "Period").is_finite(),
+        "open-orbit period must stay finite for tables and CSV"
+    );
+    assert!(
+        value(&*sim, "Semi-major axis").is_finite(),
+        "open-orbit semi-major axis must stay finite"
+    );
 }
 
 #[test]
@@ -1150,5 +1159,81 @@ fn nuclear_energy_dwarfs_chemical_energy() {
         per_kg / chemical,
         5e-3,
         "the reported ratio",
+    );
+}
+
+// ---------------------------------------------------------------------------
+// 14. Robustness — the invariant every front-end relies on
+// ---------------------------------------------------------------------------
+
+/// A student will drag every slider to both ends. Tables, ASCII plots and CSV
+/// files all assume the numbers they print are finite, so they must be.
+/// Push every violation into `bad` so one run reports all of them.
+fn check_finite(bad: &mut Vec<String>, key: &str, where_: &str, sim: &Box<dyn Sim>) {
+    let obs = sim.observe();
+    for readout in &obs.readouts {
+        if !readout.value.is_finite() {
+            bad.push(format!(
+                "{key} {where_}: readout `{}` = {}",
+                readout.label, readout.value
+            ));
+        }
+    }
+    for (label, samples) in &obs.series {
+        for (i, sample) in samples.iter().enumerate() {
+            if !sample.is_finite() {
+                bad.push(format!("{key} {where_}: series `{label}`[{i}] = {sample}"));
+            }
+        }
+    }
+}
+
+#[test]
+fn every_readout_stays_finite_at_both_ends_of_every_slider() {
+    let mut bad = Vec::new();
+    for key in physics_sims::keys() {
+        for fraction in [0.0, 1.0] {
+            let mut sim = build(key).unwrap_or_else(|| panic!("unknown key {key}"));
+            for param in sim.params().iter_mut() {
+                param.set_fraction(fraction);
+            }
+            sim.reset();
+            run_steps(&mut *sim, 120);
+
+            check_finite(&mut bad, key, &format!("all sliders at {fraction:.0}"), &sim);
+        }
+    }
+    assert!(
+        bad.is_empty(),
+        "{} non-finite readout(s):\n  {}",
+        bad.len(),
+        bad.join("\n  ")
+    );
+}
+
+/// One slider at a time, everything else at its default — the more realistic
+/// way a student explores.
+#[test]
+fn every_readout_stays_finite_when_one_slider_moves() {
+    let mut bad = Vec::new();
+    for key in physics_sims::keys() {
+        let mut sim = build(key).unwrap_or_else(|| panic!("unknown key {key}"));
+        let count = sim.params().len();
+        for index in 0..count {
+            for fraction in [0.0, 1.0] {
+                let mut sim = build(key).expect("registered key must build");
+                sim.params()[index].set_fraction(fraction);
+                sim.reset();
+                run_steps(&mut *sim, 120);
+                let slider = sim.params()[index].key;
+                check_finite(&mut bad, key, &format!("`{slider}` at {fraction:.0}"), &sim);
+            }
+        }
+    }
+    assert!(
+        bad.is_empty(),
+        "{} non-finite readout(s):\n  {}",
+        bad.len(),
+        bad.join("\n  ")
     );
 }

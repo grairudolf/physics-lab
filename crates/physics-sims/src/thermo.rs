@@ -136,7 +136,12 @@ impl CarnotEngine {
         let gamma = self.get("gamma");
         // Adiabatic legs satisfy T·V^(γ−1) = const; the cycle closes with
         // V₃ = V₂·(T_h/T_c)^(1/(γ−1)) and V₄ = V₁·(T_h/T_c)^(1/(γ−1)).
-        let adiabatic = (self.t_hot() / self.t_cold()).powf(1.0 / (gamma - 1.0));
+        // γ → 1 sends the adiabatic exponent 1/(γ−1) to infinity. Clamp the
+        // resulting volume ratio so the degenerate end of the slider stays
+        // finite instead of poisoning every readout with NaN.
+        let adiabatic = (self.t_hot() / self.t_cold())
+            .powf(1.0 / (gamma - 1.0).max(1e-12))
+            .min(1.0e12);
         let v1 = 1.0;
         let v2 = v1 * ratio;
         let v3 = v2 * adiabatic;

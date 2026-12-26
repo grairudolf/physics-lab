@@ -37,8 +37,10 @@ impl System for PendulumSys {
 ///
 /// This is the honest answer: the small-angle formula is just its leading term.
 pub fn exact_period(length: f64, g: f64, amplitude: f64) -> f64 {
+    // With no restoring gravity there is no period. Report a sentinel rather
+    // than `inf` so tables and CSV files stay printable.
     if g <= 0.0 || length <= 0.0 {
-        return f64::INFINITY;
+        return 1.0e18;
     }
     let k = (amplitude * 0.5).sin();
     4.0 * (length / g).sqrt() * elliptic_k(k)
@@ -66,7 +68,7 @@ fn elliptic_k(k: f64) -> f64 {
 /// Small-angle period `2π√(L/g)`.
 pub fn small_angle_period(length: f64, g: f64) -> f64 {
     if g <= 0.0 || length <= 0.0 {
-        return f64::INFINITY;
+        return 1.0e18;
     }
     std::f64::consts::TAU * (length / g).sqrt()
 }
